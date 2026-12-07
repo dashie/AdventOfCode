@@ -83,15 +83,96 @@ class LinearSystemTest {
     }
 
     @Test
-    void acceptsRedundantRowsWithinTolerance() {
+    void rejectsSignificantResidualBelowOldAbsoluteTolerance() {
         var system = new LinearSystem(1);
         system.addRow(1).coefficient("x", 1).coefficient("y", 1);
         system.addRow(1 + 1e-11).coefficient("x", 1).coefficient("y", 1);
+
+        assertThrows(IllegalStateException.class, system::solve);
+    }
+
+    @Test
+    void acceptsRedundantRowsWithinTolerance() {
+        var system = new LinearSystem(1);
+        system.addRow(1).coefficient("x", 1).coefficient("y", 1);
+        system.addRow(Math.nextUp(1.0)).coefficient("x", 1).coefficient("y", 1);
         system.addRow(0);
 
         system.solve();
 
         assertNull(system.getSolution("x"));
         assertNull(system.getSolution("y"));
+    }
+
+    @Test
+    void retainsSmallSignificantCoefficientAfterElimination() {
+        var system = new LinearSystem(1);
+        double delta = 1.00000000001 - 1;
+        system.addRow(2).coefficient("x", 1).coefficient("y", 1);
+        system.addRow(3).coefficient("x", 1).coefficient("y", 1 + delta);
+
+        system.solve();
+
+        assertArrayEquals(new double[]{1 / delta}, system.getSolution("y"), 1e-3);
+        assertArrayEquals(new double[]{2 - 1 / delta}, system.getSolution("x"), 1e-3);
+    }
+
+    @Test
+    void doesNotDiscardSmallNonzeroRightHandSide() {
+        var system = new LinearSystem(1);
+        system.addRow(1e-20);
+
+        assertThrows(IllegalStateException.class, system::solve);
+    }
+
+    @Test
+    void avoidsOverflowFromMultiplyingWholeRows() {
+        var system = new LinearSystem(1);
+        system.addRow(1e200).coefficient("x", 1e200).coefficient("y", 1e200);
+        system.addRow(3e200).coefficient("x", 1e200).coefficient("y", 2e200);
+
+        system.solve();
+
+        assertArrayEquals(new double[]{-1}, system.getSolution("x"), 1e-12);
+        assertArrayEquals(new double[]{2}, system.getSolution("y"), 1e-12);
+    }
+
+    @Test
+    void solvesWithDifferentPivotMagnitudes() {
+        var system = new LinearSystem(1);
+        system.addRow(2).coefficient("x", 1).coefficient("y", 1);
+        system.addRow(3e200).coefficient("x", 1e200).coefficient("y", 2e200);
+
+        system.solve();
+
+        assertArrayEquals(new double[]{1}, system.getSolution("x"), 1e-12);
+        assertArrayEquals(new double[]{1}, system.getSolution("y"), 1e-12);
+    }
+
+    @Test
+    void rejectsNonFiniteSolution() {
+        var system = new LinearSystem(1);
+        system.addRow(1).coefficient("x", 1e-320);
+
+        assertThrows(IllegalStateException.class, system::solve);
+    }
+
+    @Test
+    void detectsInconsistencyAcrossDifferentScales() {
+        for (double scale : new double[]{1e-200, 1e200}) {
+            var system = new LinearSystem(1);
+            system.addRow(scale).coefficient("x", 1).coefficient("y", 1);
+            system.addRow(2 * scale).coefficient("x", 1).coefficient("y", 1);
+
+            assertThrows(IllegalStateException.class, system::solve);
+        }
+    }
+
+    @Test
+    void rejectsSolutionUnderflow() {
+        var system = new LinearSystem(1);
+        system.addRow(Double.MIN_VALUE).coefficient("x", 2);
+
+        assertThrows(IllegalStateException.class, system::solve);
     }
 }

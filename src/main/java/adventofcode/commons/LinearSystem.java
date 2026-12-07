@@ -8,11 +8,11 @@ import java.util.Map;
 /**
  * Solves equations sharing the same coefficients across one or more right-hand sides.
  * Add all rows and known values before solve(), which modifies the rows.
- * The elimination uses double arithmetic and an absolute tolerance for zero.
+ * The elimination uses double arithmetic and a scale-relative tolerance for roundoff.
  */
 public class LinearSystem {
 
-    private static final double EPSILON = 1e-10;
+    private static final double RELATIVE_TOLERANCE = 16 * Math.ulp(1.0);
 
     /**
      * One sparse equation: coefficients are shared by all right-hand side components.
@@ -21,12 +21,17 @@ public class LinearSystem {
 
         private final Map<Integer, Double> coefficients = new HashMap<>();
         private double[] rightHandSide;
+        private final double[] rightHandSideScale;
 
         /**
          * The right-hand side is already validated and copied by addRow().
          */
         private Row(double[] rightHandSide) {
             this.rightHandSide = rightHandSide;
+            this.rightHandSideScale = new double[dimensions];
+            for (int i = 0; i < dimensions; i++) {
+                rightHandSideScale[i] = Math.abs(rightHandSide[i]);
+            }
         }
 
         /**
@@ -105,8 +110,7 @@ public class LinearSystem {
      * Simplify known values, eliminate pivots from all other rows, then collect solutions.
      */
     public void solve() {
-        // Repeat substitution while rows are removed,
-        // since each pass can discover new values.
+        // Repeat substitution while rows are removed, since each pass can discover new values.
         int size;
         do {
             size = rows.size();
@@ -132,18 +136,25 @@ public class LinearSystem {
                 Double coefficient = expr.coefficients.get(pivot);
                 if (coefficient == null) continue;
 
+                double factor = finite(coefficient / pivotCoefficient);
+                if (factor == 0 && coefficient != 0) {
+                    throw new IllegalStateException("Numerical underflow during elimination");
+                }
+
                 // Missing coefficients start at zero but can become nonzero after elimination.
                 pivotRow.coefficients.keySet().forEach(var -> expr.coefficients.putIfAbsent(var, 0.0));
                 expr.coefficients.entrySet().removeIf(entry -> {
+                    if (entry.getKey().equals(pivot)) return true;
                     double pivotValue = pivotRow.coefficients.getOrDefault(entry.getKey(), 0.0);
-                    // Apply row = pivotCoefficient * row - coefficient * pivotRow.
-                    double value = entry.getValue() * pivotCoefficient - pivotValue * coefficient;
+                    double previous = entry.getValue();
+                    double term = multiply(factor, pivotValue);
+                    // Apply row = row - factor * pivotRow without multiplying entire rows.
+                    double value = finite(Math.fma(-factor, pivotValue, previous));
                     entry.setValue(value);
-                    // Treat small coefficients as zero to limit floating-point residue.
-                    return isZero(value);
+                    return isZero(value, Math.max(Math.abs(previous), Math.abs(term)));
                 });
                 // Apply the same row operation to every right-hand side.
-                expr.rightHandSide = add(mul(expr.rightHandSide, pivotCoefficient), mul(pivotRhs, -coefficient));
+                subtract(expr, pivotRhs, pivotRow.rightHandSideScale, factor);
             }
         }
 
@@ -160,10 +171,11 @@ public class LinearSystem {
     private boolean isRedundantRow(Row row) {
         if (!row.coefficients.isEmpty())
             return false;
-        for (double value : row.rightHandSide) {
+        for (int i = 0; i < dimensions; i++) {
+            double value = row.rightHandSide[i];
             if (!Double.isFinite(value))
                 throw new IllegalStateException("Non-finite right-hand side during elimination");
-            if (!isZero(value))
+            if (!isZero(value, row.rightHandSideScale[i]))
                 throw new IllegalStateException("Inconsistent linear system: empty row has nonzero right-hand side");
         }
         return true;
@@ -177,19 +189,34 @@ public class LinearSystem {
         if (firstRow.coefficients.isEmpty()) return null;
 
         // Prefer a coefficient near +1 or -1; otherwise use the first coefficient.
+        int pivot = firstRow.coefficients.keySet().iterator().next();
         for (int row = position; row < rows.size(); ++row) {
             Row expr = rows.get(row);
             var unit = expr.coefficients.entrySet().stream()
-                .filter(c -> isZero(Math.abs(c.getValue()) - 1))
+                .filter(c -> isZero(Math.abs(c.getValue()) - 1, 1))
                 .findFirst()
                 .orElse(null);
             if (unit != null) {
-                rows.set(position, expr);
-                rows.set(row, firstRow);
-                return unit.getKey();
+                pivot = unit.getKey();
+                break;
             }
         }
-        return firstRow.coefficients.keySet().iterator().next();
+
+        // For the chosen variable, use the largest available coefficient as pivot.
+        int pivotIndex = position;
+        double largest = 0;
+        for (int row = position; row < rows.size(); ++row) {
+            double coefficient = Math.abs(rows.get(row).coefficients.getOrDefault(pivot, 0.0));
+            if (coefficient > largest) {
+                largest = coefficient;
+                pivotIndex = row;
+            }
+        }
+        if (pivotIndex != position) {
+            rows.set(position, rows.get(pivotIndex));
+            rows.set(pivotIndex, firstRow);
+        }
+        return pivot;
     }
 
     /**
@@ -200,49 +227,58 @@ public class LinearSystem {
             double[] value = solutions.get(c.getKey());
             if (value == null) return false;
             // Move the known term to the right-hand side and remove its coefficient.
-            expr.rightHandSide = add(expr.rightHandSide, mul(value, -c.getValue()));
+            subtract(expr, value, null, c.getValue());
             return true;
         });
         if (expr.coefficients.size() != 1) return false;
 
         // A row with one variable gives its value for every right-hand side.
         var c = expr.coefficients.entrySet().iterator().next();
-        double[] value = div(expr.rightHandSide, c.getValue());
+        double[] value = new double[dimensions];
+        for (int i = 0; i < dimensions; i++) {
+            value[i] = finite(expr.rightHandSide[i] / c.getValue());
+            if (value[i] == 0 && expr.rightHandSide[i] != 0)
+                throw new IllegalStateException("Numerical underflow while solving a variable");
+        }
         solutions.put(c.getKey(), value);
         return true;
     }
 
     /**
-     * Treat values smaller than the absolute tolerance as zero.
+     * Compare a cancellation residual against the scale of its operands.
      */
-    private static boolean isZero(double value) {
-        return Math.abs(value) < EPSILON;
+    private static boolean isZero(double value, double scale) {
+        return Math.abs(value) <= RELATIVE_TOLERANCE * scale;
     }
 
     /**
-     * Add corresponding right-hand side components.
+     * Apply a subtraction to each right-hand side and track its cancellation scale.
      */
-    private double[] add(double[] a, double[] b) {
-        double[] result = new double[dimensions];
-        for (int i = 0; i < dimensions; i++) result[i] = a[i] + b[i];
+    private void subtract(Row row, double[] values, double[] scales, double factor) {
+        for (int i = 0; i < dimensions; i++) {
+            double termScale = multiply(Math.abs(factor), scales == null ? Math.abs(values[i]) : scales[i]);
+            double result = finite(Math.fma(-factor, values[i], row.rightHandSide[i]));
+            row.rightHandSideScale[i] = Math.max(Math.max(row.rightHandSideScale[i], termScale), Math.abs(result));
+            row.rightHandSide[i] = result;
+        }
+    }
+
+    /**
+     * Detect loss of a nonzero product to underflow as well as overflow.
+     */
+    private static double multiply(double a, double b) {
+        double result = finite(a * b);
+        if (result == 0 && a != 0 && b != 0)
+            throw new IllegalStateException("Numerical underflow during linear system calculation");
         return result;
     }
 
     /**
-     * Scale each right-hand side component by the same coefficient.
+     * Report arithmetic overflow or invalid operations instead of returning a bogus solution.
      */
-    private double[] mul(double[] values, double factor) {
-        double[] result = new double[dimensions];
-        for (int i = 0; i < dimensions; i++) result[i] = values[i] * factor;
-        return result;
-    }
-
-    /**
-     * Divide each right-hand side component by the variable's coefficient.
-     */
-    private double[] div(double[] values, double divisor) {
-        double[] result = new double[dimensions];
-        for (int i = 0; i < dimensions; i++) result[i] = values[i] / divisor;
-        return result;
+    private static double finite(double value) {
+        if (!Double.isFinite(value))
+            throw new IllegalStateException("Non-finite result during linear system calculation");
+        return value;
     }
 }
