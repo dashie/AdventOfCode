@@ -10,13 +10,19 @@ Puzzle input files and available samples are stored under `src/main/resources`.
 Tests live under `src/test/java` and check solutions against expected answers.
 
 The repository currently includes these years and days:
-- **2015:** days 22 and 23.
+- **2015:** days 1 through 3 and 22 through 24.
+- **2017:** day 25.
+- **2018:** day 25.
+- **2019:** days 2, 5, 9, 17, and 25, with a shared Intcode computer.
+- **2020:** day 25.
+- **2021:** days 5 through 10 and 25.
+- **2022:** days 1 through 25.
 - **2023:** days 4 through 23.
-- **2024:** days 1 through 25; this is the only year with all 25 days present.
+- **2024:** days 1 through 25.
 - **2025:** days 1 through 12.
 - **2026:** days 1 through 6.
 
-The 2024 set contains an implementation for all 25 daily puzzles.
+The 2022 and 2024 sets each contain an implementation for all 25 daily puzzles.
 The other years contain partial selections of daily solutions.
 Some days have additional implementations, named with suffixes such as `v2` or `v3`.
 These variants allow alternative approaches to the same puzzle to coexist.
