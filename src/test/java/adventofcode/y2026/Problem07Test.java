@@ -3,7 +3,7 @@ package adventofcode.y2026;
 import adventofcode.commons.AbstractProblemTest;
 import org.junit.jupiter.api.Test;
 
-public class Problem07Test extends AbstractProblemTest<Long> {
+public class Problem07Test extends AbstractProblemTest<String> {
 
     public Problem07Test() {
         super(Problem07.class);
@@ -11,6 +11,6 @@ public class Problem07Test extends AbstractProblemTest<Long> {
 
     @Test
     public void testProblem() throws Exception {
-        _testProblem(0L, 0L);
+        _testProblem("15512,14274", "0L");
     }
 }
