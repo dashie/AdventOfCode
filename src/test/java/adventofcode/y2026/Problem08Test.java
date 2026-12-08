@@ -11,6 +11,6 @@ public class Problem08Test extends AbstractProblemTest<String> {
 
     @Test
     public void testProblem() throws Exception {
-        _testProblem("gvdnvpjdntspjdgd", "");
+        _testProblem("gvdnvpjdntspjdgd", "pjndgvtsppvntspj");
     }
 }
