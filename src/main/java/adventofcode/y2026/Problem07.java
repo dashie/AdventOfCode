@@ -47,6 +47,10 @@ public class Problem07 extends AoCProblem<String, Problem07> {
     }
 
     /**
+     * As he hands you the document from the inside of his hat,
+     * the Elf warns you to be careful; there are a lot of extra
+     * unrelated instructions in there for non-shovel things.
+     * What are the coordinates of the SHOVEL?
      */
     @Override
     public String solvePartOne() throws Exception {
@@ -57,6 +61,8 @@ public class Problem07 extends AoCProblem<String, Problem07> {
     }
 
     /**
+     * Check your location instructions again.
+     * What are the coordinates of the X?
      */
     @Override
     public String solvePartTwo() throws Exception {
