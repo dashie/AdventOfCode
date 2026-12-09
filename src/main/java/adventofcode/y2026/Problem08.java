@@ -21,8 +21,44 @@ public class Problem08 extends AoCProblem<String, Problem08> {
     public void processInput(AoCInput input) throws Exception {
         var lines = input.splitToLineExs("\n");
         seed = lines.get(0).match("Seed: (.*)").get(1);
-        passwordStart = lines.get(1).match("Password start: (.*)").getLong(1) - 1; // -1 adjusted to 0 based
+        passwordStart = lines.get(1).match("Password start: (.*)").getLong(1);
         passwordLength = lines.get(2).match("Password length: (.*)").getInt(1);
+    }
+
+    public long evalStepFromIndex(long seedLength, long index) {
+        long k = index - seedLength;
+        long step = (long) Math.ceil((Math.sqrt(1 + 8 * k) - 1) / 2);
+        return step;
+    }
+
+    public long evalStepBaseIndex(long seedLength, long step) {
+        return step * (step - 1) / 2L + 1 + seedLength;
+    }
+
+    public long evalPrevIndex(long seedLength, long index) {
+        long step = evalStepFromIndex(seedLength, index);
+        long baseIndex = evalStepBaseIndex(seedLength, step);
+        long i = index - baseIndex + 1;
+        long prevIndex = step + (step - i);
+        return prevIndex;
+    }
+
+    public int evalSeedIndex(long seedLength, long index) {
+        while (index > seedLength) {
+            index = evalPrevIndex(seedLength, index);
+        }
+        return (int) index;
+    }
+
+    public String evalPassword(long passwordStart, int passwordLength) {
+        StringBuilder password = new StringBuilder(passwordLength);
+        for (long i = 0; i < passwordLength; ++i) {
+            long pi = passwordStart + i;
+            int si = evalSeedIndex(seed.length(), pi);
+            char ci = seed.charAt(si - 1);
+            password.append(ci);
+        }
+        return password.toString();
     }
 
     /**
@@ -30,53 +66,6 @@ public class Problem08 extends AoCProblem<String, Problem08> {
     @Override
     public String solvePartOne() throws Exception {
         return evalPassword(passwordStart, passwordLength);
-    }
-
-    private long maxIndexFromBufferLength(int len) {
-        long maxStep = (long) Math.ceil(len / 2);
-        return (maxStep * (maxStep + 1)) / 2 + seed.length() - 1;
-    }
-
-    private String evalPassword(long passwordStart, int passwordLength) {
-
-        // build seed buffer
-        StringBuilder buffer = new StringBuilder(seed);
-        long passwordEndIndex = passwordStart + passwordLength;
-        long maxIndex = maxIndexFromBufferLength(seed.length());
-        int step = 1;
-        while (maxIndex < passwordEndIndex) {
-            int offset = step - 1;
-            String part = buffer.substring(offset, offset + step);
-            String reverse = new StringBuffer(part).reverse().toString();
-            buffer.append(reverse);
-            maxIndex = maxIndexFromBufferLength(buffer.length());
-            step++;
-        }
-
-        //
-        long nextIndex = (step + 1L) * (step + 2L) / 2L + seed.length() - 1L;
-        while (nextIndex <= passwordStart) {
-            step++;
-            nextIndex = (step + 1L) * (step + 2L) / 2L + seed.length() - 1L;
-        }
-
-        // build password buffer
-        StringBuilder passwordBuffer = new StringBuilder();
-        long passwordBaseIndex = step * (step - 1L) / 2L + seed.length(); // first char of the next step, no -1
-        long lastIndex = passwordBaseIndex;
-        while (lastIndex < passwordEndIndex) {
-            int start = step - 1;
-            int end = start + step;
-            String part = buffer.substring(start, end);
-            String reverse = new StringBuffer(part).reverse().toString();
-            passwordBuffer.append(reverse);
-            lastIndex += step;
-            step++;
-        }
-
-        int passwordOffset = (int) (passwordStart - passwordBaseIndex);
-        String password = passwordBuffer.substring(passwordOffset, passwordOffset + passwordLength);
-        return password;
     }
 
     /**
