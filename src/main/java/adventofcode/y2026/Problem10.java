@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 public class Problem10 extends AoCProblem<Long, Problem10> {
 
     public static void main(String[] args) throws Exception {
-        new Problem10().loadResourceAndSolve(true);
+        new Problem10().loadResourceAndSolve(false);
     }
 
     private List<Board<Character>> boards;
@@ -99,7 +99,7 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
     }
 
     private record BroadcastStep(
-            List<Point> pts, Vector dir, int count,
+            List<Point> pts, Vector dir, int nth,
             int score,
             BroadcastStep prev) implements Comparable<BroadcastStep> {
 
@@ -129,8 +129,8 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
 
         HashSet<BroadcastStep> visited = new HashSet<>();
         PriorityQueue<BroadcastStep> steps = new PriorityQueue<>();
-        scoreDirections(pts0, scoreMap, 0).forEach((nextDirection, score) -> {
-            steps.add(new BroadcastStep(pts0, nextDirection, 0, score, null));
+        scoreDirections(pts0, scoreMap, 1).forEach((nextDirection, score) -> {
+            steps.add(new BroadcastStep(pts0, nextDirection, 1, score, null));
         });
 
         while (!steps.isEmpty()) {
@@ -138,20 +138,20 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
             if (!visited.add(s)) continue;
             List<Point> nextPts = new ArrayList<>();
             int goal = 0;
-            for (var pt : s.pts) {
-                var nextPt = pt.translate(s.dir);
-                if (board.get(nextPt, '#') == '#')
-                    nextPt = pt;
-                if (board.get(nextPt, '#') == 'S')
+            for (var prevPt : s.pts) {
+                var pt = prevPt.translate(s.dir);
+                if (board.get(pt, '#') == '#')
+                    pt = prevPt;
+                if (board.get(pt, '#') == 'S')
                     goal++;
-                nextPts.add(nextPt);
+                nextPts.add(pt);
             }
             if (goal == pts0.size()) {
                 log("%s\n", stepToString(s));
-                return s.count;
+                return s.nth;
             }
-            scoreDirections(nextPts, scoreMap, s.count).forEach((dir, score) -> {
-                steps.add(new BroadcastStep(nextPts, dir, s.count + 1, score, s));
+            scoreDirections(nextPts, scoreMap, s.nth).forEach((dir, score) -> {
+                steps.add(new BroadcastStep(nextPts, dir, s.nth + 1, score, s));
             });
         }
 
@@ -161,6 +161,7 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
     public Map<Vector, Integer> scoreDirections(List<Point> pts, Map<Point, Integer> scoreMap, int steps) {
         Map<Vector, Integer> scores = new HashMap<>();
         for (var d : Vector.DIRECTIONS) {
+            if (steps == 1 && (d.isSouth() || d.isWest())) continue;
             int worseScore = steps;
             for (var p : pts) {
                 int score = scoreMap.get(p);
