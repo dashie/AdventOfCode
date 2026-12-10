@@ -11,6 +11,6 @@ public class Problem10Test extends AbstractProblemTest<Long> {
 
     @Test
     public void testProblem() throws Exception {
-        _testProblem(689672100L, 157068288L);
+        _testProblem(32170844160L, 730422000L);
     }
 }

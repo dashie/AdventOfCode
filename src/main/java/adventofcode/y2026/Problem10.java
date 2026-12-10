@@ -21,8 +21,8 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
     @Override
     public void processInput(AoCInput input) throws Exception {
         boards = input.splitInput("\n\n").stream()
-                .map(AoCInput::toCharBoard)
-                .toList();
+            .map(AoCInput::toCharBoard)
+            .toList();
     }
 
     private record Step(Point p, int distance) {
@@ -46,8 +46,8 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
     private long solveBoardForPart1(Board<Character> board) {
         Map<Point, Integer> distance = new HashMap<>();
         LinkedList<Step> pts = board.listAll('@').stream()
-                .map(c -> new Step(c.p, 0))
-                .collect(Collectors.toCollection(LinkedList::new));
+            .map(c -> new Step(c.p, 0))
+            .collect(Collectors.toCollection(LinkedList::new));
 
         while (!pts.isEmpty()) {
             var s = pts.removeFirst();
@@ -59,8 +59,8 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
         }
 
         var n = board.listAll('S').stream()
-                .map(c -> distance.get(c.p))
-                .reduce(0, (a, b) -> a + b);
+            .map(c -> distance.get(c.p))
+            .reduce(0, (a, b) -> a + b);
         return n;
     }
 
@@ -84,8 +84,8 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
     private Map<Point, Integer> evalScoreMap(Board<Character> board) {
         Map<Point, Integer> scoreMap = new HashMap<>();
         LinkedList<Step> pts = board.listAll('S').stream()
-                .map(c -> new Step(c.p, 0))
-                .collect(Collectors.toCollection(LinkedList::new));
+            .map(c -> new Step(c.p, 0))
+            .collect(Collectors.toCollection(LinkedList::new));
 
         while (!pts.isEmpty()) {
             var s = pts.removeFirst();
@@ -99,9 +99,9 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
     }
 
     private record BroadcastStep(
-            List<Point> pts, Vector dir, int nth,
-            int score,
-            BroadcastStep prev) implements Comparable<BroadcastStep> {
+        List<Point> pts, Vector dir, int nth,
+        int score,
+        BroadcastStep prev) implements Comparable<BroadcastStep> {
 
         @Override
         public boolean equals(Object o) {
@@ -124,8 +124,8 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
     private long solveBoardForPart2(Board<Character> board, Map<Point, Integer> scoreMap) {
 
         List<Point> pts0 = board.listAll('@').stream()
-                .map(c -> c.p)
-                .collect(Collectors.toCollection(ArrayList::new));
+            .map(c -> c.p)
+            .collect(Collectors.toCollection(ArrayList::new));
 
         HashSet<BroadcastStep> visited = new HashSet<>();
         PriorityQueue<BroadcastStep> steps = new PriorityQueue<>();
@@ -161,16 +161,18 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
     public Map<Vector, Integer> scoreDirections(List<Point> pts, Map<Point, Integer> scoreMap, int steps) {
         Map<Vector, Integer> scores = new HashMap<>();
         for (var d : Vector.DIRECTIONS) {
-            if (steps == 1 && (d.isSouth() || d.isWest())) continue;
+            int moves = 0;
             int worseScore = steps;
             for (var p : pts) {
                 int score = scoreMap.get(p);
                 var np = p.translate(d);
+                if (scoreMap.containsKey(np)) moves++;
                 var totalScore = scoreMap.getOrDefault(np, score) + steps;
                 if (totalScore > worseScore)
                     worseScore = totalScore;
             }
-            scores.put(d, worseScore);
+            if (moves > 0)
+                scores.put(d, worseScore);
         }
         return scores;
     }
