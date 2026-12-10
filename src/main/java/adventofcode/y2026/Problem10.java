@@ -74,7 +74,7 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
         for (var b : boards) {
             var scoreMap = evalScoreMap(b);
             var steps = solveBoardForPart2(b, scoreMap);
-            log("%s\n", steps);
+            // log("%s\n", steps);
             result *= steps;
         }
 
@@ -147,7 +147,7 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
                 nextPts.add(pt);
             }
             if (goal == pts0.size()) {
-                log("%s\n", stepToString(s));
+                // log("%s\n", stepToString(s));
                 return s.nth;
             }
             scoreDirections(nextPts, scoreMap, s.nth).forEach((dir, score) -> {
