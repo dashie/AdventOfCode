@@ -2,8 +2,9 @@ package adventofcode.y2026;
 
 import adventofcode.commons.AoCInput;
 import adventofcode.commons.AoCProblem;
-import adventofcode.commons.MemoizationCache;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -63,86 +64,59 @@ public class Problem11 extends AoCProblem<Long, Problem11> {
         return acc;
     }
 
-    record StepBack(long acc, int i) {}
+    record Range(long from, long to) {}
 
     /**
      */
+    @Override
     public Long solvePartTwo() throws Exception {
-        long result = countLocations(2026, instructions.size() - 1, false);
-        log("\n");
-        return result;
-    }
+        List<Range> ranges = List.of(new Range(2026, 2026));
+        for (var i : instructions.reversed()) {
+            List<Range> prev = new ArrayList<>();
+            for (var r : ranges) {
+                long from;
+                long to;
+                if ('+' == i.op) {
+                    from = r.from - i.n;
+                    to = r.to - i.n;
+                } else {
+                    from = i.n - r.to;
+                    to = i.n - r.from;
+                }
 
-    private MemoizationCache<Long> countLocationsCache = new MemoizationCache<>();
-
-    private long countLocations(long acc, int nth, boolean matchesCondition) {
-        return countLocationsCache.key(nth, acc).andCompute(() -> {
-            if (nth < 0) {
-                log("%s, ", acc);
-                return 1L;
-            }
-            var i = instructions.get(nth);
-            var prevAcc = acc;
-            var prevI = nth - 1;
-            if ('+' == i.op) {
-                prevAcc = acc - i.n;
-            } else {
-                prevAcc = i.n - acc;
-            }
-            long count = 0;
-            if (i.cond == null) {
-                count = countLocations(prevAcc, prevI, true);
-            } else {
-                if ('<' == i.cond && prevAcc < i.limit)
-                    count += countLocations(prevAcc, prevI, true);
-                if ('<' == i.cond && acc >= i.limit)
-                    count += countLocations(acc, prevI, false);
-                if ('>' == i.cond && prevAcc > i.limit)
-                    count += countLocations(prevAcc, prevI, true);
-                if ('>' == i.cond && acc <= i.limit)
-                    count += countLocations(acc, prevI, false);
-            }
-            return count;
-        });
-    }
-
-    public Long solvePartTwoSample() throws Exception {
-        LinkedList<Long> results = new LinkedList<>();
-
-        LinkedList<StepBack> stepBacks = new LinkedList<>();
-        stepBacks.add(new StepBack(2026, instructions.size() - 1));
-
-        while (!stepBacks.isEmpty()) {
-            var s = stepBacks.removeFirst();
-            if (s.i < 0) {
-                results.add(s.acc);
-                continue;
+                if (i.cond == null) {
+                    prev.add(new Range(from, to));
+                } else if ('<' == i.cond) {
+                    if (from < i.limit)
+                        prev.add(new Range(from, Math.min(to, i.limit - 1)));
+                    if (r.to >= i.limit)
+                        prev.add(new Range(Math.max(r.from, i.limit), r.to));
+                } else {
+                    if (to > i.limit)
+                        prev.add(new Range(Math.max(from, i.limit + 1), to));
+                    if (r.from <= i.limit)
+                        prev.add(new Range(r.from, Math.min(r.to, i.limit)));
+                }
             }
 
-            var i = instructions.get(s.i);
-            var prevAcc = s.acc;
-            var prevI = s.i - 1;
-            if ('+' == i.op) {
-                prevAcc = s.acc - i.n;
-            } else {
-                prevAcc = i.n - s.acc;
-            }
-            if (i.cond == null) {
-                stepBacks.add(new StepBack(prevAcc, prevI));
-            } else {
-                if ('<' == i.cond && prevAcc < i.limit)
-                    stepBacks.add(new StepBack(prevAcc, prevI));
-                if ('<' == i.cond && s.acc >= i.limit)
-                    stepBacks.add(new StepBack(s.acc, prevI));
-                if ('>' == i.cond && prevAcc > i.limit)
-                    stepBacks.add(new StepBack(prevAcc, prevI));
-                if ('>' == i.cond && s.acc <= i.limit)
-                    stepBacks.add(new StepBack(s.acc, prevI));
+            prev.sort(Comparator.comparingLong(Range::from));
+            ranges = new ArrayList<>();
+            for (var r : prev) {
+                if (!ranges.isEmpty()) {
+                    var last = ranges.getLast();
+                    if (last.to == Long.MAX_VALUE || r.from <= last.to + 1) {
+                        ranges.set(ranges.size() - 1, new Range(last.from, Math.max(last.to, r.to)));
+                        continue;
+                    }
+                }
+                ranges.add(r);
             }
         }
 
-        //results.sort(Comparator.naturalOrder());
-        // log("%s\n", results);
-        return (long) results.size();
+        long result = 0;
+        for (var range : ranges) {
+            result += range.to - range.from + 1;
+        }
+        return result;
     }
 }
