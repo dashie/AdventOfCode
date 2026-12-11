@@ -31,15 +31,23 @@ public class MatcherEx {
         for (int i = 0; i < groups.length; ++i) {
             groups[i] = m.group(i);
         }
-        return new MatcherEx(groups);
+        return new MatcherEx(str, groups);
     }
 
     public static final Pattern BOOLEAN_PATTERN = Pattern.compile("0|f|false|n|no", Pattern.CASE_INSENSITIVE);
 
+    private final String str;
+
     private final String[] groups;
 
-    public MatcherEx(String[] groups) {
+    public MatcherEx(String str, String[] groups) {
+        this.str = str;
         this.groups = groups;
+    }
+
+    @Override
+    public String toString() {
+        return str;
     }
 
     public int count() {

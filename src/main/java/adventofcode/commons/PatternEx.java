@@ -57,7 +57,7 @@ public class PatternEx {
     public MatcherEx matches(String str) {
         String[] groups = findGroups(str);
         if (groups == null) return null;
-        return new MatcherEx(groups);
+        return new MatcherEx(str, groups);
     }
 
     public int toInt(String str) {
@@ -80,22 +80,22 @@ public class PatternEx {
 
     public Integer[] matchAndSplitToIntArray(String str, String splitRegex) {
         return Arrays.stream(matchAndSplit(str, splitRegex))
-                     .map(Integer::parseInt)
-                     .toArray(Integer[]::new);
+            .map(Integer::parseInt)
+            .toArray(Integer[]::new);
     }
 
     public List<Integer> matchAndSplitToIntList(String str, String splitRegex) {
         return Arrays.stream(matchAndSplit(str, splitRegex))
-                     .map(String::trim)
-                     .map(Integer::parseInt)
-                     .collect(toList());
+            .map(String::trim)
+            .map(Integer::parseInt)
+            .collect(toList());
     }
 
     public List<Long> matchAndSplitToLongList(String str, String splitRegex) {
         return Arrays.stream(matchAndSplit(str, splitRegex))
-                     .map(String::trim)
-                     .map(Long::parseLong)
-                     .collect(toList());
+            .map(String::trim)
+            .map(Long::parseLong)
+            .collect(toList());
     }
 
     public static Integer extractInt(String str) {
