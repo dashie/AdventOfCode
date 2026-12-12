@@ -25,7 +25,7 @@ public class Problem04 extends AoCProblem<Long, Problem04> {
     @Override
     public Long solvePartOne() throws Exception {
         long result = board.forEach((p, c) -> {
-            int n = 0;
+            long n = 0;
             if (c == 'X') {
                 n += searchXmas(p, Vector.NORTH);
                 n += searchXmas(p, Vector.EAST);
@@ -55,7 +55,7 @@ public class Problem04 extends AoCProblem<Long, Problem04> {
     @Override
     public Long solvePartTwo() throws Exception {
         long result = board.forEach((p, c) -> {
-            return c == 'A' && checkMaxCross(p) ? 1 : 0;
+            return c == 'A' && checkMaxCross(p) ? 1L : 0L;
         });
         return result;
     }

@@ -73,7 +73,17 @@ public final class Vector implements Comparable<Vector> {
 
     @Override
     public String toString() {
-        return "V{" + x + "," + y + "," + z + "}";
+        if (NORTH.equals(this)) {
+            return "U";
+        } else if (SOUTH.equals(this)) {
+            return "D";
+        } else if (WEST.equals(this)) {
+            return "L";
+        } else if (EAST.equals(this)) {
+            return "R";
+        } else {
+            return "V{" + x + "," + y + "," + z + "}";
+        }
     }
 
     public double module() {
@@ -161,6 +171,23 @@ public final class Vector implements Comparable<Vector> {
             case '<' -> Vector.WEST;
             default -> throw new IllegalStateException();
         };
+    }
+
+    /**
+     * U, D, R, L to direction
+     */
+    public static char directionToChar(Vector d) {
+        if (Vector.NORTH.equals(d)) {
+            return 'U';
+        } else if (Vector.SOUTH.equals(d)) {
+            return 'D';
+        } else if (Vector.WEST.equals(d)) {
+            return 'L';
+        } else if (Vector.EAST.equals(d)) {
+            return 'R';
+        } else {
+            throw new IllegalStateException();
+        }
     }
 
     /**

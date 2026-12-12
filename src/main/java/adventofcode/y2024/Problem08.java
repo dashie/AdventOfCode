@@ -27,7 +27,7 @@ public class Problem08 extends AoCProblem<Long, Problem08> {
                 antennas.compute(v, AoCCollectionUtils::remapList)
                         .add(p);
             }
-            return 0;
+            return 0L;
         });
     }
 

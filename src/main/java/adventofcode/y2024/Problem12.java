@@ -43,14 +43,14 @@ public class Problem12 extends AoCProblem<Long, Problem12> {
      */
     @Override
     public Long solvePartOne() throws Exception {
-        return evalGarden(r -> r.perimeter * r.area);
+        return evalGarden(r -> (long) (r.perimeter * r.area));
     }
 
-    public long evalGarden(Function<Region, Integer> fn) {
+    public long evalGarden(Function<Region, Long> fn) {
         long result = 0L;
         Set<Point> visited = new HashSet<>();
         result += board.forEach((p, v) -> {
-            if (visited.contains(p)) return 0;
+            if (visited.contains(p)) return 0L;
             Region region = evalRegion(p, visited);
             return fn.apply(region);
         });
@@ -96,6 +96,6 @@ public class Problem12 extends AoCProblem<Long, Problem12> {
      */
     @Override
     public Long solvePartTwo() throws Exception {
-        return evalGarden(r -> r.sides * r.area);
+        return evalGarden(r -> (long) (r.sides * r.area));
     }
 }

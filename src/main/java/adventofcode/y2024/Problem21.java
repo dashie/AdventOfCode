@@ -41,9 +41,9 @@ public class Problem21 extends AoCProblem<Long, Problem21> {
 
     private void evalShortestPaths(Board<Character> keypad, Map<String, List<String>> map) {
         keypad.forEach((p, v) -> {
-            if (v == ' ') return 0;
+            if (v == ' ') return 0L;
             evalShortestPath(p, keypad, map);
-            return 1;
+            return 1L;
         });
     }
 

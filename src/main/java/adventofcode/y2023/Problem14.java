@@ -40,21 +40,21 @@ public class Problem14 extends AoCProblem<Long, Problem14> {
 
     private long evalTotalLoad(Board<Character> b) {
         long totalLoad = b.forEach((p, v) -> {
-            if (v == 'O') return b.M - p.y;
-            return 0;
+            if (v == 'O') return (long) (b.M - p.y);
+            return 0L;
         });
         return totalLoad;
     }
 
     public Board<Character> tiltBoard(Board<Character> b, Vector dir) {
         b.forEach(dir, (p0, v) -> {
-            if (v != 'O') return 0;
+            if (v != 'O') return 0L;
             var p = p0;
             while (b.get(p, dir, '#') == '.') {
                 b.swap(p, p.translate(dir));
                 p = p.translate(dir);
             }
-            return 1;
+            return 1L;
         });
         return b;
     }

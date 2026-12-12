@@ -192,8 +192,8 @@ public final class Board<T> {
         return new Vector(p1.x - p0.x, p1.y - p0.y).absolute();
     }
 
-    public int forEach(BiFunction<Point, T, Integer> fn) {
-        int result = 0;
+    public long forEach(BiFunction<Point, T, Long> fn) {
+        long result = 0;
         for (int m = 0; m < M; ++m) {
             for (int n = 0; n < N; ++n) {
                 Point p = new Point(n, m);
@@ -204,7 +204,7 @@ public final class Board<T> {
         return result;
     }
 
-    public int forEach(Vector direction, BiFunction<Point, T, Integer> fn) {
+    public long forEach(Vector direction, BiFunction<Point, T, Long> fn) {
         int m0, m1, dm, n0, n1, dn;
         if (direction == Vector.SOUTH) {
             // start from up to bottom (remember matrix coords are upside-down)
@@ -241,7 +241,7 @@ public final class Board<T> {
         } else {
             throw new IllegalArgumentException("Supports only AoCVector NORTH, EAST, SOUTH, WEST");
         }
-        int result = 0;
+        long result = 0;
         for (int m = m0; m != m1; m += dm) {
             for (int n = n0; n != n1; n += dn) {
                 Point p = new Point(n, m);

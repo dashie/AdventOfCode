@@ -27,8 +27,8 @@ public class Problem03 extends AoCProblem<Long, Problem03> {
     public Long solvePartOne() throws Exception {
         long result = 0;
         result = board.forEach((p, v) -> {
-            if (v != '#') return 0;
-            int count = 0;
+            if (v != '#') return 0L;
+            long count = 0;
             for (int l = 1; l < board.N; l++) {
                 Vector vc = new Vector(0, l);
                 Point p1 = p.translate(vc);
@@ -53,8 +53,8 @@ public class Problem03 extends AoCProblem<Long, Problem03> {
     public Long solvePartTwo() throws Exception {
         long result = 0;
         result = board.forEach((p, v) -> {
-            if (v != '#') return 0;
-            int count = 0;
+            if (v != '#') return 0L;
+            long count = 0;
             for (int x = p.x + 1; x < board.N; x++) {
                 for (int y = p.y; y < board.M; y++) {
                     Vector vc = board.vector(p, new Point(x, y));

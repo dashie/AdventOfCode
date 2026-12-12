@@ -56,11 +56,11 @@ public class Problem06 extends AoCProblem<Long, Problem06> {
         final Vector d0 = Vector.SOUTH;
         final Point p0 = board.searchFor('^');
         long loopsCount = board.forEach((p, c) -> {
-            if (c == '#' || c == '^') return 0; // if the position is already an obstacle or is the starting pos, return
-            if (!visited.contains(p.toString())) return 0; // if the position is not on the default guard path, return
+            if (c == '#' || c == '^') return 0L; // if the position is already an obstacle or is the starting pos, return
+            if (!visited.contains(p.toString())) return 0L; // if the position is not on the default guard path, return
             board.set(p, '#'); // place new obstacle and remove it then
             try {
-                return findLoops(p0, d0) ? 1 : 0;
+                return findLoops(p0, d0) ? 1L : 0L;
             } finally {
                 board.set(p, '.');
             }

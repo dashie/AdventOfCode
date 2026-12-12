@@ -31,12 +31,12 @@ public class Problem10 extends AoCProblem<Long, Problem10> {
     @Override
     public Long solvePartOne() throws Exception {
         return (long) board.forEach((p, v) ->
-            (v == 0) ? countTrails(p, false) : 0
+            (v == 0) ? countTrails(p, false) : 0L
         );
     }
 
-    private int countTrails(Point p0, boolean distinctPath) {
-        int trails = 0;
+    private long countTrails(Point p0, boolean distinctPath) {
+        long trails = 0;
         Set<Point> visited = new HashSet<>();
         Deque<Point> stack = new LinkedList<>();
         stack.push(p0);

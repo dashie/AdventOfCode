@@ -31,9 +31,9 @@ public class Problem04 extends AoCProblem<Long, Problem04> {
         long result = board.forEach((p, c) -> {
             if (c == '@'
                 && board.cell(p).adjacents('@').size() < 4) {
-                return 1;
+                return 1L;
             }
-            return 0;
+            return 0L;
         });
         return result;
     }
@@ -58,9 +58,9 @@ public class Problem04 extends AoCProblem<Long, Problem04> {
                 if (c == '@'
                     && board.cell(p).adjacents('@').size() < 4) {
                     board.set(p, ' ');
-                    return 1;
+                    return 1L;
                 }
-                return 0;
+                return 0L;
             });
             result += removed;
         } while (removed > 0);

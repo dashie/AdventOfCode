@@ -44,7 +44,7 @@ public class Problem15 extends AoCProblem<Long, Problem15> {
     }
 
     private long evalScore(Board<Character> board, Character boxChar) {
-        long result = board.forEach((p, v) -> v == boxChar ? 100 * p.y + p.x : 0);
+        long result = board.forEach((p, v) -> v == boxChar ? 100L * p.y + p.x : 0L);
         return result;
     }
 

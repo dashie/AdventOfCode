@@ -52,7 +52,7 @@ public class Problem18 extends AoCProblem<Long, Problem18> {
 
         // count shape size
         Board<Integer> board = Board.from(shape, Integer.class);
-        return (long) board.forEach((p, v) -> v == null || v == 1 ? 1 : 0);
+        return (long) board.forEach((p, v) -> v == null || v == 1 ? 1L : 0L);
     }
 
     private Map<Point, Integer> drawShape(List<Vector> moves) {
