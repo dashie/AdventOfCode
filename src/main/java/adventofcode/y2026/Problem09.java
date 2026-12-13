@@ -55,7 +55,7 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
         return fixedBoard;
     }
 
-    private static long evalPrintingTime(Board<Character> fixedBoard) {
+    private long evalPrintingTime(Board<Character> fixedBoard) {
         long result = fixedBoard.forEach((p, c) -> {
             long factor = 1L + p.y + p.x * 1000L;
             return switch (c) {
@@ -71,7 +71,7 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
         return result;
     }
 
-    private static Set<Character> evalCandidates(Point p, Board<Character> board) {
+    private Set<Character> evalCandidates(Point p, Board<Character> board) {
         char c = board.get(p, '#');
         if (c != '.')
             return Collections.EMPTY_SET;
@@ -129,7 +129,6 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
                     break;
             }
         }
-
         // no '.' left: valid only if there is a single loop through every cell
         if (bestPoint == null)
             return loopLength(Point.of(0, 0), fixedBoard) == maxLoopLength;
@@ -137,16 +136,16 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
         //
         for (char c : bestCandidates) {
             List<Point> fixedPoints = new ArrayList<>();
-            if (fixBoardStaticallyAround(bestPoint, c, fixedBoard, fixedPoints)
-                && !hasPrematureLoop(fixedPoints, fixedBoard)
-                && fixBoardDynamically(fixedBoard))
-                return true;
+            if (fixBoardStaticallyAround(bestPoint, c, fixedBoard, fixedPoints)) {
+                if (fixBoardDynamically(fixedBoard))
+                    return true;
+            }
             undo(fixedPoints, fixedBoard);
         }
         return false;
     }
 
-    private static boolean fixBoardStaticallyAround(Point p, char c, Board<Character> fixedBoard, List<Point> fixedPoints) {
+    private boolean fixBoardStaticallyAround(Point p, char c, Board<Character> fixedBoard, List<Point> fixedPoints) {
         fixedBoard.set(p, c);
         fixedPoints.add(p);
         Deque<Point> queue = new ArrayDeque<>();
@@ -165,10 +164,10 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
                 }
             }
         }
-        return true;
+        return !hasPrematureLoop(fixedPoints, fixedBoard);
     }
 
-    private static void undo(List<Point> fixedPoints, Board<Character> fixedBoard) {
+    private void undo(List<Point> fixedPoints, Board<Character> fixedBoard) {
         for (var p : fixedPoints)
             fixedBoard.set(p, '.');
     }
@@ -182,10 +181,9 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
         return false;
     }
 
-    private static long loopLength(Point p0, Board<Character> fixedBoard) {
+    private long loopLength(Point p0, Board<Character> fixedBoard) {
         for (var dir : Vector.DIRECTIONS) {
-            if (nextDirection(fixedBoard.get(p0, '#'), dir) == null)
-                continue;
+            if (nextDirection(fixedBoard.get(p0, '#'), dir) == null) continue;
             long len = 0;
             var cur = p0;
             do {
@@ -200,7 +198,7 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
         return -1;
     }
 
-    private static Vector nextDirection(char piece, Vector d) {
+    private Vector nextDirection(char piece, Vector d) {
         return switch (piece) {
             case '|' -> d.equals(Vector.NORTH) || d.equals(Vector.SOUTH) ? d : null;
             case '-' -> d.equals(Vector.EAST) || d.equals(Vector.WEST) ? d : null;
