@@ -136,19 +136,19 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
 
         //
         for (char c : bestCandidates) {
-            List<Point> trail = new ArrayList<>();
-            if (assign(bestPoint, c, fixedBoard, trail)
-                && !hasPrematureLoop(trail, fixedBoard)
+            List<Point> fixedPoints = new ArrayList<>();
+            if (fixBoardStaticallyAround(bestPoint, c, fixedBoard, fixedPoints)
+                && !hasPrematureLoop(fixedPoints, fixedBoard)
                 && fixBoardDynamically(fixedBoard))
                 return true;
-            undo(trail, fixedBoard);
+            undo(fixedPoints, fixedBoard);
         }
         return false;
     }
 
-    private static boolean assign(Point p, char c, Board<Character> fixedBoard, List<Point> trail) {
+    private static boolean fixBoardStaticallyAround(Point p, char c, Board<Character> fixedBoard, List<Point> fixedPoints) {
         fixedBoard.set(p, c);
-        trail.add(p);
+        fixedPoints.add(p);
         Deque<Point> queue = new ArrayDeque<>();
         queue.add(p);
         while (!queue.isEmpty()) {
@@ -160,7 +160,7 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
                     return false;
                 if (candidates.size() == 1) {
                     fixedBoard.set(n, candidates.iterator().next());
-                    trail.add(n);
+                    fixedPoints.add(n);
                     queue.add(n);
                 }
             }
@@ -168,13 +168,13 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
         return true;
     }
 
-    private static void undo(List<Point> trail, Board<Character> fixedBoard) {
-        for (var p : trail)
+    private static void undo(List<Point> fixedPoints, Board<Character> fixedBoard) {
+        for (var p : fixedPoints)
             fixedBoard.set(p, '.');
     }
 
-    private boolean hasPrematureLoop(List<Point> trail, Board<Character> fixedBoard) {
-        for (var p : trail) {
+    private boolean hasPrematureLoop(List<Point> fixedPoints, Board<Character> fixedBoard) {
+        for (var p : fixedPoints) {
             long len = loopLength(p, fixedBoard);
             if (len > 0 && len < maxLoopLength)
                 return true;
@@ -183,31 +183,31 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
     }
 
     private static long loopLength(Point p0, Board<Character> fixedBoard) {
-        Vector d = pieceDirs(fixedBoard.get(p0, '#'))[0];
-        long len = 1;
-        var cur = p0.translate(d);
-        while (!cur.equals(p0)) {
-            var dirs = pieceDirs(fixedBoard.get(cur, '#'));
-            if (dirs == null)
-                return -1;
-            Vector back = d.rotate180();
-            if (dirs[0].equals(back)) d = dirs[1];
-            else if (dirs[1].equals(back)) d = dirs[0];
-            else return -1;
-            len++;
-            cur = cur.translate(d);
+        for (var dir : Vector.DIRECTIONS) {
+            if (nextDirection(fixedBoard.get(p0, '#'), dir) == null)
+                continue;
+            long len = 0;
+            var cur = p0;
+            do {
+                dir = nextDirection(fixedBoard.get(cur, '#'), dir);
+                if (dir == null)
+                    return -1;
+                cur = cur.translate(dir);
+                len++;
+            } while (!cur.equals(p0));
+            return len;
         }
-        return len;
+        return -1;
     }
 
-    private static Vector[] pieceDirs(char c) {
-        return switch (c) {
-            case '|' -> new Vector[]{Vector.NORTH, Vector.SOUTH};
-            case '-' -> new Vector[]{Vector.EAST, Vector.WEST};
-            case 'F' -> new Vector[]{Vector.NORTH, Vector.EAST};
-            case '7' -> new Vector[]{Vector.NORTH, Vector.WEST};
-            case 'L' -> new Vector[]{Vector.SOUTH, Vector.EAST};
-            case 'J' -> new Vector[]{Vector.SOUTH, Vector.WEST};
+    private static Vector nextDirection(char piece, Vector d) {
+        return switch (piece) {
+            case '|' -> d.equals(Vector.NORTH) || d.equals(Vector.SOUTH) ? d : null;
+            case '-' -> d.equals(Vector.EAST) || d.equals(Vector.WEST) ? d : null;
+            case 'F' -> d.equals(Vector.SOUTH) ? Vector.EAST : d.equals(Vector.WEST) ? Vector.NORTH : null;
+            case '7' -> d.equals(Vector.SOUTH) ? Vector.WEST : d.equals(Vector.EAST) ? Vector.NORTH : null;
+            case 'L' -> d.equals(Vector.NORTH) ? Vector.EAST : d.equals(Vector.WEST) ? Vector.SOUTH : null;
+            case 'J' -> d.equals(Vector.NORTH) ? Vector.WEST : d.equals(Vector.EAST) ? Vector.SOUTH : null;
             default -> null;
         };
     }
