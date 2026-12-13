@@ -165,6 +165,8 @@ public class Problem12 extends AoCProblem<Long, Problem12> {
                     }
                 }
             }
+
+            // return Long.MAX_VALUE and not return null, or memoization does not store null
             return Long.MAX_VALUE;
         });
     }

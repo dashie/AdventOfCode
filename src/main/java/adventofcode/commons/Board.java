@@ -188,6 +188,17 @@ public final class Board<T> {
         return v != null && v.equals(value);
     }
 
+    public boolean checkNeighbors(Point p, String north, String south, String west, String est, Character defaultValue) {
+        var nv = (Character) get(p.translate(Vector.NORTH), (T) defaultValue);
+        var sv = (Character) get(p.translate(Vector.SOUTH), (T) defaultValue);
+        var wv = (Character) get(p.translate(Vector.WEST), (T) defaultValue);
+        var ev = (Character) get(p.translate(Vector.EAST), (T) defaultValue);
+        return (north == null || north.indexOf(nv) >= 0)
+            && (south == null || south.indexOf(sv) >= 0)
+            && (west == null || west.indexOf(wv) >= 0)
+            && (est == null || est.indexOf(ev) >= 0);
+    }
+
     public Vector vector(Point p0, Point p1) {
         return new Vector(p1.x - p0.x, p1.y - p0.y).absolute();
     }
