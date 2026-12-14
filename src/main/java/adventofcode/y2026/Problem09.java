@@ -40,19 +40,44 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
 
     private Board<Character> fixBoardStatically() {
         var fixedBoard = board.clone();
-        long fixedCells = 0;
-        do {
-            fixedCells = fixedBoard.forEach((p, c) -> {
-                Set<Character> candidates = evalCandidates(p, fixedBoard);
-                if (candidates.size() == 1) {
-                    fixedBoard.set(p, candidates.stream().findFirst().get());
-                    return 1L;
-                }
-                return 0L;
-            });
-            // fixedBoard.dumpBoard("%c");
-        } while (fixedCells > 0);
+        fixedBoard.forEach((p, c) -> {
+            if (fixedBoard.get(p, '#') == '.')
+                fixBoardStaticallyAround(p, fixedBoard);
+            return 0L;
+        });
         return fixedBoard;
+    }
+
+    private List<Point> fixBoardStaticallyAround(Point p, Board<Character> fixedBoard) {
+        List<Point> fixedPoints = new ArrayList<>();
+        Deque<Point> queue = new ArrayDeque<>();
+        queue.add(p);
+        while (!queue.isEmpty()) {
+            var q = queue.poll();
+            List<Point> around = new ArrayList<>(q.neighbors());
+            around.add(q);
+            for (var n : around) {
+                if (fixedBoard.get(n, '#') != '.')
+                    continue;
+                var candidates = evalCandidates(n, fixedBoard);
+                if (candidates.isEmpty()) {
+                    undo(fixedPoints, fixedBoard);
+                    return null;
+                }
+                if (candidates.size() == 1) {
+                    fixedBoard.set(n, candidates.iterator().next());
+                    fixedPoints.add(n);
+                    queue.add(n);
+                }
+            }
+        }
+        var checkedPoints = new ArrayList<>(fixedPoints);
+        checkedPoints.add(p);
+        if (hasPrematureLoop(checkedPoints, fixedBoard)) {
+            undo(fixedPoints, fixedBoard);
+            return null;
+        }
+        return fixedPoints;
     }
 
     private long evalPrintingTime(Board<Character> fixedBoard) {
@@ -80,21 +105,21 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
         char cw = board.get(p.west(), '#');
         char ce = board.get(p.east(), '#');
         Set<Character> candidates = new HashSet<>(List.of('-', '|', 'F', '7', 'L', 'J'));
-        if ("#-LJ".indexOf(cs) >= 0) // U
+        if ("#-LJ".indexOf(cs) >= 0) // south
             candidates.removeAll(List.of('|', 'L', 'J'));
-        if ("|F7".indexOf(cs) >= 0) // U
+        if ("|F7".indexOf(cs) >= 0) // south
             candidates.removeAll(List.of('-', 'F', '7'));
-        if ("#-F7".indexOf(cn) >= 0) // D
+        if ("#-F7".indexOf(cn) >= 0) // north
             candidates.removeAll(List.of('|', 'F', '7'));
-        if ("|LJ".indexOf(cn) >= 0) // D
+        if ("|LJ".indexOf(cn) >= 0) // north
             candidates.removeAll(List.of('-', 'L', 'J'));
-        if ("#|J7".indexOf(cw) >= 0) // L
+        if ("#|J7".indexOf(cw) >= 0) // west
             candidates.removeAll(List.of('-', '7', 'J'));
-        if ("-LF".indexOf(cw) >= 0) // L
+        if ("-LF".indexOf(cw) >= 0) // west
             candidates.removeAll(List.of('|', 'L', 'F'));
-        if ("#|FL".indexOf(ce) >= 0) // R
+        if ("#|FL".indexOf(ce) >= 0) // east
             candidates.removeAll(List.of('-', 'F', 'L'));
-        if ("-7J".indexOf(ce) >= 0) // L
+        if ("-7J".indexOf(ce) >= 0) // east
             candidates.removeAll(List.of('|', '7', 'J'));
         return candidates;
     }
@@ -135,37 +160,18 @@ public class Problem09 extends AoCProblem<Long, Problem09> {
 
         //
         for (char c : bestCandidates) {
-            List<Point> fixedPoints = new ArrayList<>();
-            if (fixBoardStaticallyAround(bestPoint, c, fixedBoard, fixedPoints)) {
+            fixedBoard.set(bestPoint, c);
+            var fixedPoints = fixBoardStaticallyAround(bestPoint, fixedBoard);
+            if (fixedPoints != null) {
                 if (fixBoardDynamically(fixedBoard))
                     return true;
+                undo(fixedPoints, fixedBoard);
             }
-            undo(fixedPoints, fixedBoard);
+            fixedBoard.set(bestPoint, '.');
         }
         return false;
     }
 
-    private boolean fixBoardStaticallyAround(Point p, char c, Board<Character> fixedBoard, List<Point> fixedPoints) {
-        fixedBoard.set(p, c);
-        fixedPoints.add(p);
-        Deque<Point> queue = new ArrayDeque<>();
-        queue.add(p);
-        while (!queue.isEmpty()) {
-            for (var n : queue.poll().neighbors()) {
-                if (fixedBoard.get(n, '#') != '.')
-                    continue;
-                var candidates = evalCandidates(n, fixedBoard);
-                if (candidates.isEmpty())
-                    return false;
-                if (candidates.size() == 1) {
-                    fixedBoard.set(n, candidates.iterator().next());
-                    fixedPoints.add(n);
-                    queue.add(n);
-                }
-            }
-        }
-        return !hasPrematureLoop(fixedPoints, fixedBoard);
-    }
 
     private void undo(List<Point> fixedPoints, Board<Character> fixedBoard) {
         for (var p : fixedPoints)
